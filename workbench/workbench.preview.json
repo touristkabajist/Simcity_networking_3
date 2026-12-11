@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "path": "/",
+  "readyTestId": "simcity-city-ready",
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/api/boot",
+      "status": 200,
+      "body": {
+        "app": {
+          "name": "Simcity_network",
+          "version": "0.10.1"
+        },
+        "onboarding": {
+          "onboarded": true,
+          "consented": true
+        },
+        "profile": {
+          "id": "me",
+          "name": "麦小块",
+          "occupation": "游戏策划",
+          "hobbies": "编程、游泳、读小说、咖啡冲煮",
+          "diet": "无辣不欢",
+          "birthDate": "1999-04-12",
+          "bioSex": "男",
+          "psychoSex": "男性",
+          "orientation": "异性恋",
+          "valuesText": "真诚与创造力同样重要",
+          "worldview": "世界是一场可以自由编辑的沙盒",
+          "lifeView": "把每天过成值得重玩的关卡",
+          "whoAnswer": "我是麦小块，一个爱折腾的游戏策划。",
+          "idealPartner": "希望对方有趣、爱阅读，能一起吃辣一起运动。",
+          "idealAnswer": "希望对方有趣、爱阅读，能一起吃辣一起运动。",
+          "portrait": "麦小块是一名充满创造力的游戏策划，热爱编程与游泳，靠咖啡和好奇心驱动日常，相信真诚是一切关系的底层代码。",
+          "privacy": {
+            "basic": false,
+            "hobbies": false,
+            "ideal": false,
+            "values": true
+          },
+          "status": "auto",
+          "actionMode": "agent",
+          "modelId": "",
+          "consent": true,
+          "consentedAt": "2026-12-09T16:10:00.000Z",
+          "createdAt": "2026-12-09T16:10:00.000Z",
+          "updatedAt": "2026-12-09T16:10:00.000Z",
+          "tags": [
+            { "id": "t007", "category": "hobby", "groupName": "运动健身类", "name": "游泳", "source": "auto", "isPublic": false },
+            { "id": "t061", "category": "hobby", "groupName": "美食烹饪类", "name": "咖啡冲煮", "source": "auto", "isPublic": false },
+            { "id": "t031", "category": "hobby", "groupName": "阅读写作类", "name": "读小说", "source": "auto", "isPublic": false },
+            { "id": "t086", "category": "hobby", "groupName": "游戏数码类", "name": "编程", "source": "auto", "isPublic": false }
+          ]
+        },
+        "citizens": [
+          { "id": "c1", "name": "林晚晴", "avatarColor": "#6fbf5a", "status": "auto", "occupation": "书店店员 / 自由撰稿人", "intro": "白天在书店整理书架，晚上写自己的小故事。" },
+          { "id": "c2", "name": "陈默", "avatarColor": "#5b8dd9", "status": "auto", "occupation": "后端工程师", "intro": "写代码时极度专注，周末组局桌游和撸铁。" },
+          { "id": "c3", "name": "苏念", "avatarColor": "#e58ac2", "status": "auto", "occupation": "烘焙师", "intro": "相信奶油和笑容可以治愈大部分不开心。" },
+          { "id": "c4", "name": "周野", "avatarColor": "#c98a4b", "status": "auto", "occupation": "户外摄影师", "intro": "常年背着相机在山野间跑，拍下银河与日出。" },
+          { "id": "c5", "name": "顾星河", "avatarColor": "#9b7ede", "status": "auto", "occupation": "音乐学院研究生", "intro": "每天练琴四小时，业余给独立短片做配乐。" },
+          { "id": "c6", "name": "沈知夏", "avatarColor": "#d96a6a", "status": "auto", "occupation": "内科医生", "intro": "白大褂之外是运动达人，相信好身体和好奇心同样重要。" }
+        ],
+        "models": {
+          "available": true,
+          "defaultModel": "doubao-seed-evolving",
+          "preferredModel": "",
+          "models": [
+            { "id": "doubao-seed-evolving", "source": "platform" }
+          ]
+        },
+        "tags": [
+          { "id": "t001", "category": "education", "groupName": "高校类", "name": "985" },
+          { "id": "t007", "category": "hobby", "groupName": "运动健身类", "name": "游泳" },
+          { "id": "t019", "category": "hobby", "groupName": "运动健身类", "name": "健身撸铁" },
+          { "id": "t031", "category": "hobby", "groupName": "阅读写作类", "name": "读小说" },
+          { "id": "t061", "category": "hobby", "groupName": "美食烹饪类", "name": "咖啡冲煮" },
+          { "id": "t086", "category": "hobby", "groupName": "游戏数码类", "name": "编程" }
+        ]
+      }
+    }
+  ]
+}
