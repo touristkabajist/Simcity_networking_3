@@ -17,6 +17,8 @@ interface WhoForm {
   hobbies: string;
   diet: string;
   birthDate: string;
+  birthTime: string;
+  birthPlace: string;
   bioSex: string;
   psychoSex: string;
   orientation: string;
@@ -27,7 +29,7 @@ interface WhoForm {
 }
 
 const EMPTY_FORM: WhoForm = {
-  name: '', occupation: '', hobbies: '', diet: '', birthDate: '', bioSex: '', psychoSex: '',
+  name: '', occupation: '', hobbies: '', diet: '', birthDate: '', birthTime: '', birthPlace: '', bioSex: '', psychoSex: '',
   orientation: '', values: '', worldview: '', lifeView: '', raw: '',
 };
 
@@ -110,6 +112,12 @@ export function Onboarding({ onDone }: OnboardingProps) {
             </label>
             <label>出生年月日
               <input type="date" value={who.birthDate} onChange={patch('birthDate')} />
+            </label>
+            <label>出生时刻（选填，命理推演用）
+              <input type="time" value={who.birthTime} onChange={patch('birthTime')} />
+            </label>
+            <label>出生地点（选填，真太阳时校正用）
+              <input value={who.birthPlace} onChange={patch('birthPlace')} maxLength={40} placeholder="如：杭州、成都" />
             </label>
             <label>生理性别
               <select value={who.bioSex} onChange={patch('bioSex')}>

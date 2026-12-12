@@ -48,6 +48,8 @@ export function ProfilePanel({ profile, tags, models, onUpdated }: ProfilePanelP
     hobbies: profile.hobbies,
     diet: profile.diet,
     birthDate: profile.birthDate,
+    birthTime: profile.birthTime,
+    birthPlace: profile.birthPlace,
     bioSex: profile.bioSex,
     psychoSex: profile.psychoSex,
     orientation: profile.orientation,
@@ -164,7 +166,12 @@ export function ProfilePanel({ profile, tags, models, onUpdated }: ProfilePanelP
                 <h3>{groupName}</h3>
                 <div className="tag-row">
                   {groupTags.map((tag) => (
-                    <TagChip key={tag.id} name={tag.name} badge={tag.source === 'auto' ? '自动' : '手工'} tone={tag.category === 'education' ? 'gold' : 'grass'} />
+                    <TagChip
+                      key={tag.id}
+                      name={tag.name}
+                      badge={tag.origin === 'manual' ? '手工' : tag.origin === 'chat' ? '自动·聊天' : '自动·资料'}
+                      tone={tag.category === 'education' ? 'gold' : 'grass'}
+                    />
                   ))}
                 </div>
               </div>
@@ -189,6 +196,23 @@ export function ProfilePanel({ profile, tags, models, onUpdated }: ProfilePanelP
           </label>
           <label>出生年月日
             <input type="date" value={form.birthDate} onChange={patch('birthDate')} />
+          </label>
+          <label>出生时刻（命理推演用）
+            <input type="time" value={form.birthTime} onChange={patch('birthTime')} />
+          </label>
+          <label>出生地点（真太阳时校正用）
+            <input
+              value={form.birthPlace}
+              onChange={patch('birthPlace')}
+              maxLength={40}
+              list="simcity-birth-places"
+              placeholder="如：杭州、成都"
+            />
+            <datalist id="simcity-birth-places">
+              {['北京', '上海', '广州', '深圳', '杭州', '成都', '西安', '武汉', '南京', '重庆', '天津', '苏州', '昆明', '长沙', '郑州', '青岛', '厦门', '沈阳', '哈尔滨', '香港'].map((city) => (
+                <option key={city} value={city} />
+              ))}
+            </datalist>
           </label>
           <label>生理性别
             <select value={form.bioSex} onChange={patch('bioSex')}>

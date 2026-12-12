@@ -46,6 +46,7 @@ import {
   type MeterUsage,
 } from './services/token-meter.ts';
 import { resolveChatModel } from './services/llm.ts';
+import { syncProfileAutoTags } from './services/tag-sync.ts';
 
 type Envelope = ConversationDto | ReturnType<typeof fail>;
 
@@ -304,6 +305,8 @@ export function registerChatRoute(app: WorkbenchServer): void {
       citizenName: citizen.name,
       now,
     });
+    // 真人发言反哺自动标签：仅 user 消息进入聊天来源语料，下一轮匹配即生效
+    syncProfileAutoTags(database, now);
     return getConversationDto(database, conversation.id) ?? fail('CONVERSATION_PERSIST_FAILED', '对话保存失败，请重试');
   });
 }

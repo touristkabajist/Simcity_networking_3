@@ -59,3 +59,17 @@ export function profileTextBlob(fields: Record<string, string | undefined>): str
     .filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
     .join(' ');
 }
+
+export interface AutoTagSets {
+  // 自我介绍等主动资料提取的标签
+  profileIds: string[];
+  // 真人聊天历史提取的标签（已剔除与资料集重合部分，资料来源优先）
+  chatIds: string[];
+}
+
+// 双来源自动标签：资料集与聊天集分别命中，聊天集只保留资料集未覆盖的标签，保证同一标签来源唯一可解释
+export function autoTagIdSets(catalog: TagDto[], profileBlob: string, chatBlob: string): AutoTagSets {
+  const profileIds = new Set(autoTagIds(catalog, profileBlob));
+  const chatIds = autoTagIds(catalog, chatBlob).filter((id) => !profileIds.has(id));
+  return { profileIds: [...profileIds], chatIds };
+}

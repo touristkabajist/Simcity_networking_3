@@ -32,6 +32,8 @@ interface ProfileRow {
   ideal_partner: string;
   ideal_answer: string;
   portrait: string;
+  birth_time: string;
+  birth_place: string;
   privacy_json: string;
   status: string;
   action_mode: string;
@@ -93,6 +95,7 @@ export function getProfileDto(db: DatabaseSync): ProfileDto | null {
     groupName: row.group_name,
     name: row.name,
     source: row.source === 'manual' ? 'manual' : 'auto',
+    origin: row.source === 'manual' ? 'manual' : row.source === 'auto_chat' ? 'chat' : 'profile',
     isPublic: row.is_public === 1,
   }));
   return {
@@ -112,6 +115,8 @@ export function getProfileDto(db: DatabaseSync): ProfileDto | null {
     idealPartner: row.ideal_partner,
     idealAnswer: row.ideal_answer,
     portrait: row.portrait,
+    birthTime: row.birth_time,
+    birthPlace: row.birth_place,
     privacy: parsePrivacy(row.privacy_json),
     status: PROFILE_STATUSES.includes(row.status as ProfileStatus) ? (row.status as ProfileStatus) : 'online',
     actionMode: ACTION_MODES.includes(row.action_mode as ActionMode) ? (row.action_mode as ActionMode) : 'agent',
@@ -134,13 +139,14 @@ export function createProfile(
   const who = submission.who;
   db.prepare(
     `INSERT INTO profiles (
-      id, name, occupation, hobbies, diet, birth_date, bio_sex, psycho_sex, orientation,
+      id, name, occupation, hobbies, diet, birth_date, birth_time, birth_place, bio_sex, psycho_sex, orientation,
       values_text, worldview, life_view, who_answer, ideal_partner, ideal_answer, portrait,
       privacy_json, status, action_mode, model_id, consent, consent_version, consented_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'online', 'agent', '', 1, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'online', 'agent', '', 1, ?, ?, ?, ?)`,
   ).run(
     PROFILE_ID,
     who.name ?? '', who.occupation ?? '', who.hobbies ?? '', who.diet ?? '', who.birthDate ?? '',
+    who.birthTime ?? '', who.birthPlace ?? '',
     who.bioSex ?? '', who.psychoSex ?? '', who.orientation ?? '', who.values ?? '', who.worldview ?? '',
     who.lifeView ?? '', who.raw ?? '', submission.ideal.trim(), submission.ideal.trim(), portrait,
     JSON.stringify(defaultPrivacy()), consentVersion, now, now, now,
@@ -152,6 +158,7 @@ export function createProfile(
 export function updateProfileFields(db: DatabaseSync, patch: Record<string, string>, now: string): void {
   const columnMap: Record<string, string> = {
     name: 'name', occupation: 'occupation', hobbies: 'hobbies', diet: 'diet', birthDate: 'birth_date',
+    birthTime: 'birth_time', birthPlace: 'birth_place',
     bioSex: 'bio_sex', psychoSex: 'psycho_sex', orientation: 'orientation', valuesText: 'values_text',
     worldview: 'worldview', lifeView: 'life_view', idealPartner: 'ideal_partner',
   };
@@ -190,14 +197,17 @@ export function saveModel(db: DatabaseSync, modelId: string, now: string): void 
   db.prepare('UPDATE profiles SET model_id = ?, updated_at = ? WHERE id = ?').run(modelId, now, PROFILE_ID);
 }
 
-// 用最新自动标签替换旧的自动标签，手工标签保留
-export function replaceAutoTags(db: DatabaseSync, tagIds: string[], now: string): void {
-  db.prepare("DELETE FROM profile_tags WHERE profile_id = ? AND source = 'auto'").run(PROFILE_ID);
+// 用最新自动标签替换旧的自动标签（资料/聊天双来源），手工标签保留；同一标签以资料来源优先
+export function replaceAutoTags(db: DatabaseSync, profileTagIds: string[], chatTagIds: string[], now: string): void {
+  db.prepare("DELETE FROM profile_tags WHERE profile_id = ? AND source LIKE 'auto_%'").run(PROFILE_ID);
   const insert = db.prepare(
     'INSERT OR IGNORE INTO profile_tags (profile_id, tag_id, source, is_public, created_at) VALUES (?, ?, ?, 0, ?)',
   );
-  for (const tagId of tagIds) {
-    insert.run(PROFILE_ID, tagId, 'auto', now);
+  for (const tagId of profileTagIds) {
+    insert.run(PROFILE_ID, tagId, 'auto_profile', now);
+  }
+  for (const tagId of chatTagIds) {
+    insert.run(PROFILE_ID, tagId, 'auto_chat', now);
   }
 }
 

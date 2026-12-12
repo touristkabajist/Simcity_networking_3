@@ -14,8 +14,6 @@ import {
 import {
   getProfileDto,
   getProfileRow,
-  listTags,
-  replaceAutoTags,
   saveActionMode,
   saveModel,
   savePrivacy,
@@ -23,27 +21,9 @@ import {
   updateProfileFields,
 } from './data/profile-repo.ts';
 import { fail, nowIso } from './route-helpers.ts';
-import { autoTagIds, profileTextBlob } from './services/tag-engine.ts';
+import { syncProfileAutoTags } from './services/tag-sync.ts';
 
 type Envelope = ProfileDto | ReturnType<typeof fail>;
-
-function refreshAutoTags(database: DatabaseSync, now: string): void {
-  const profile = getProfileDto(database);
-  if (!profile) return;
-  const catalog = listTags(database);
-  const blob = profileTextBlob({
-    name: profile.name,
-    occupation: profile.occupation,
-    hobbies: profile.hobbies,
-    diet: profile.diet,
-    values: profile.valuesText,
-    worldview: profile.worldview,
-    lifeView: profile.lifeView,
-    ideal: profile.idealPartner,
-    whoAnswer: profile.whoAnswer,
-  });
-  replaceAutoTags(database, autoTagIds(catalog, blob), now);
-}
 
 export function registerProfileRoute(app: WorkbenchServer): void {
   app.route('GET', '/api/profile', ({ database }): Envelope => {
@@ -60,7 +40,8 @@ export function registerProfileRoute(app: WorkbenchServer): void {
     }
     const now = nowIso();
     updateProfileFields(database, patch, now);
-    refreshAutoTags(database, now);
+    // 资料变更后重算双来源自动标签（资料提取 + 真人聊天历史提取）
+    syncProfileAutoTags(database, now);
     return getProfileDto(database) ?? fail('PROFILE_PERSIST_FAILED', '画像保存失败，请重试');
   });
 

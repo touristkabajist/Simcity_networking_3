@@ -809,7 +809,7 @@ label { font-weight: 700; font-size: 13px; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
 
-/* ---------- 匹配页 ---------- */
+/* ---------- 匹配页（双轨：定向 70% + 命理 30%） ---------- */
 
 .match-stack { display: flex; flex-direction: column; gap: 14px; max-width: 920px; margin: 0 auto; }
 .match-loading { display: flex; align-items: center; gap: 10px; justify-content: center; padding: 48px 0; color: var(--mc-diamond); font-weight: 800; }
@@ -830,22 +830,91 @@ label { font-weight: 700; font-size: 13px; }
 .match-identity { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .match-identity span { color: var(--mc-cream-dim); font-size: 12px; }
 .match-identity em { font-style: normal; color: var(--mc-gold); font-size: 20px; font-weight: 900; }
-.match-heart { color: var(--mc-redstone); }
-.score-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
-.score-item { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mc-cream-dim); }
-.score-item em { font-style: normal; color: var(--mc-cream); font-weight: 900; }
 .score-null { font-size: 11px; color: var(--mc-stone); }
 .match-reasons { margin: 0 0 10px; padding-left: 18px; color: var(--mc-cream-dim); font-size: 12px; line-height: 1.7; }
-.match-footer { display: flex; justify-content: flex-end; }
+.match-footer { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+/* 定向筛选区 */
+.match-filter { background: var(--mc-panel); border: 3px solid var(--mc-ink); box-shadow: 5px 5px 0 var(--mc-shadow); padding: 14px; margin-bottom: 4px; }
+.match-filter-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--mc-gold); }
+.match-filter-title h2 { font-size: 15px; }
+.match-filter-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.match-filter-label { flex: 0 0 auto; font-size: 12px; font-weight: 800; color: var(--mc-cream-dim); padding-top: 6px; }
+.match-tag-picker { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; max-height: 132px; overflow-y: auto; padding: 4px; background: var(--mc-panel-dark); border: 2px solid var(--mc-ink); }
+.match-tag-option {
+  border: 2px solid var(--mc-ink);
+  background: var(--mc-stone-dark);
+  color: var(--mc-cream);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+}
+.match-tag-option.is-active { background: var(--mc-grass-dark); box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.2); }
+.match-filter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.match-filter-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: var(--mc-cream-dim); }
+.match-filter-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.match-filter-summary { font-size: 12px; color: var(--mc-diamond); font-weight: 700; }
+.match-empty-reset { margin-left: 10px; }
+
+/* 双轨分数与四维小格 */
+.track-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.track-item { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mc-cream-dim); }
+.track-item em { font-style: normal; color: var(--mc-cream); font-weight: 900; }
+.dimension-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.dimension-item { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mc-cream-dim); background: var(--mc-panel-dark); border: 2px solid var(--mc-ink); padding: 8px; }
+.dimension-item em { font-style: normal; color: var(--mc-diamond); font-weight: 900; }
+
+/* 共享标签与来源标记 */
+.match-shared-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.match-shared-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--mc-panel-dark);
+  border: 2px solid var(--mc-ink);
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.origin-dot { width: 8px; height: 8px; display: inline-block; border: 1px solid var(--mc-ink); }
+.origin-chat { background: var(--mc-diamond); }
+.origin-profile { background: var(--mc-grass); }
+.origin-manual { background: var(--mc-gold); }
+.origin-badge { font-style: normal; font-size: 10px; color: var(--mc-stone); font-weight: 700; }
+
+/* 命理分析报告 */
+.destiny-report { margin-top: 12px; border: 3px solid var(--mc-gold-dark); background: var(--mc-panel-dark); padding: 12px; }
+.destiny-report h3 { font-size: 14px; color: var(--mc-gold); margin-bottom: 10px; }
+.destiny-report h4 { font-size: 13px; color: var(--mc-diamond); margin: 12px 0 8px; }
+.destiny-score-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.destiny-score-rows > div { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--mc-cream-dim); }
+.destiny-score-rows em { font-style: normal; color: var(--mc-cream); font-weight: 900; }
+.destiny-reason { margin: 8px 0 0; font-size: 12px; color: var(--mc-cream-dim); line-height: 1.7; }
+.facet-table { width: 100%; border-collapse: collapse; font-size: 12px; display: block; overflow-x: auto; }
+.facet-table th, .facet-table td { border: 2px solid var(--mc-ink); padding: 8px; text-align: left; vertical-align: top; min-width: 160px; }
+.facet-table thead th { background: var(--mc-panel-light); color: var(--mc-gold); }
+.facet-table tbody th { background: var(--mc-panel-light); color: var(--mc-cream); white-space: nowrap; }
+.facet-table p { margin: 6px 0 0; color: var(--mc-cream-dim); line-height: 1.6; }
+.facet-chip { display: inline-block; border: 2px solid var(--mc-ink); padding: 2px 6px; font-size: 11px; font-weight: 800; }
+.facet-self { background: var(--mc-grass-dark); color: var(--mc-cream); }
+.facet-destiny { background: var(--mc-stone-dark); color: var(--mc-cream); }
 
 /* ---------- 响应式与动效偏好 ---------- */
 
 @media (max-width: 768px) {
   .form-grid { grid-template-columns: 1fr; }
-  .score-grid { grid-template-columns: 1fr; }
   .game-content { padding: 12px; }
   .modal-backdrop { padding: 8px; }
   .modal-card { max-height: calc(100vh - 16px); }
+  .match-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dimension-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .destiny-score-rows { grid-template-columns: 1fr; }
+  .match-filter-row { flex-direction: column; }
+}
+
+@media (max-width: 420px) {
+  .match-filter-grid { grid-template-columns: 1fr; }
+  .track-grid, .dimension-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 420px) {

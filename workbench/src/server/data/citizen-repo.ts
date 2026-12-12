@@ -18,6 +18,10 @@ interface CitizenRow {
   intro: string;
   ideal_partner: string;
   persona_json: string;
+  birth_time: string;
+  birth_place: string;
+  worldview: string;
+  life_view: string;
   status: string;
 }
 
@@ -73,6 +77,8 @@ export function getCitizenDetail(db: DatabaseSync, citizenId: string): CitizenDe
     idealPartner: row.ideal_partner,
     persona,
     tags: listCitizenTags(db, row.id),
+    birthTime: row.birth_time,
+    birthPlace: row.birth_place,
   };
 }
 
@@ -81,16 +87,40 @@ export interface CitizenMatchSubject {
   name: string;
   avatarColor: string;
   birthDate: string;
+  birthTime: string;
+  birthPlace: string;
+  occupation: string;
+  intro: string;
+  hobbies: string;
+  diet: string;
+  valuesText: string;
+  worldview: string;
+  lifeView: string;
+  idealPartner: string;
   tags: TagDto[];
 }
 
 export function listMatchSubjects(db: DatabaseSync): CitizenMatchSubject[] {
-  const rows = db.prepare('SELECT id, name, avatar_color, birth_date FROM citizens ORDER BY id').all() as unknown as CitizenRow[];
+  const rows = db.prepare(
+    `SELECT id, name, avatar_color, birth_date, birth_time, birth_place, occupation, intro,
+            hobbies, diet, values_text, worldview, life_view, ideal_partner
+     FROM citizens ORDER BY id`,
+  ).all() as unknown as CitizenRow[];
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
     avatarColor: row.avatar_color,
     birthDate: row.birth_date,
+    birthTime: row.birth_time,
+    birthPlace: row.birth_place,
+    occupation: row.occupation,
+    intro: row.intro,
+    hobbies: row.hobbies,
+    diet: row.diet,
+    valuesText: row.values_text,
+    worldview: row.worldview,
+    lifeView: row.life_view,
+    idealPartner: row.ideal_partner,
     tags: listCitizenTags(db, row.id),
   }));
 }

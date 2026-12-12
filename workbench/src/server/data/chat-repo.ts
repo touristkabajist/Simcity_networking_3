@@ -152,3 +152,16 @@ export function listMessages(db: DatabaseSync, conversationId: string): MessageD
   const rows = db.prepare('SELECT * FROM messages WHERE conversation_id = ? ORDER BY round, created_at').all(conversationId) as unknown as MessageRow[];
   return rows.map(toMessageDto);
 }
+
+// 真人聊天历史原文：仅取 sender_kind='user' 的本人发言，作为聊天来源自动标签的提取语料
+export function listUserMessageContents(db: DatabaseSync): string[] {
+  const rows = db
+    .prepare(
+      `SELECT m.content FROM messages m
+       JOIN conversations c ON c.id = m.conversation_id
+       WHERE m.sender_kind = 'user' AND c.profile_id = ?
+       ORDER BY m.created_at`,
+    )
+    .all(PROFILE_ID) as unknown as Array<{ content: string }>;
+  return rows.map((row) => row.content);
+}

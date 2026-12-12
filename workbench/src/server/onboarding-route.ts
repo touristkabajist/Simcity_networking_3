@@ -8,13 +8,13 @@ import {
   type OnboardingSubmission,
   type ProfileDto,
 } from '../contracts/simcity.ts';
-import { createProfile, getProfileDto, getProfileRow, listTags, replaceAutoTags } from './data/profile-repo.ts';
+import { createProfile, getProfileDto, getProfileRow } from './data/profile-repo.ts';
 import { insertTokenUsage } from './data/token-repo.ts';
 import { estimateUsage, TOKEN_FEATURE_NOTE_LABELS } from './services/token-meter.ts';
 import { fail, nowIso } from './route-helpers.ts';
 import { generatePortrait } from './services/portrait.ts';
 import { resolveChatModel } from './services/llm.ts';
-import { autoTagIds, profileTextBlob } from './services/tag-engine.ts';
+import { syncProfileAutoTags } from './services/tag-sync.ts';
 
 type RouteResult = ProfileDto | ReturnType<typeof fail>;
 
@@ -51,19 +51,8 @@ export function registerOnboardingRoute(app: WorkbenchServer): void {
       note: TOKEN_FEATURE_NOTE_LABELS.portrait,
     }, now);
 
-    const catalog = listTags(database);
-    const blob = profileTextBlob({
-      name: submission.who.name,
-      occupation: submission.who.occupation,
-      hobbies: submission.who.hobbies,
-      diet: submission.who.diet,
-      values: submission.who.values,
-      worldview: submission.who.worldview,
-      lifeView: submission.who.lifeView,
-      raw: submission.who.raw,
-      ideal: submission.ideal,
-    });
-    replaceAutoTags(database, autoTagIds(catalog, blob), now);
+    // 入驻即建立自动标签基线；此时尚无聊天历史，聊天来源标签集合为空
+    syncProfileAutoTags(database, now);
 
     const profile = getProfileDto(database);
     if (!profile) return fail('PROFILE_PERSIST_FAILED', '画像保存失败，请重试');

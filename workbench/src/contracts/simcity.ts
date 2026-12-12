@@ -89,8 +89,13 @@ export interface TagDto {
   name: string;
 }
 
+// 标签精细来源：manual=手工添加，profile=自我介绍等主动资料提取，chat=真人聊天历史提取
+export type TagOrigin = 'manual' | 'profile' | 'chat';
+
 export interface ProfileTagDto extends TagDto {
+  // 兼容语义：自动标签（含资料/聊天两个来源）与手工标签
   source: 'auto' | 'manual';
+  origin: TagOrigin;
   isPublic: boolean;
 }
 
@@ -111,6 +116,9 @@ export interface ProfileDto {
   idealPartner: string;
   idealAnswer: string;
   portrait: string;
+  // 出生时刻（HH:MM 24 小时制，空串为未填写）与出生地点（城市名，用于真太阳时近似校正）
+  birthTime: string;
+  birthPlace: string;
   privacy: Record<PrivacyKey, boolean>;
   status: ProfileStatus;
   actionMode: ActionMode;
@@ -141,6 +149,8 @@ export interface CitizenDetailDto extends CitizenSummaryDto {
   idealPartner: string;
   persona: Record<string, unknown>;
   tags: TagDto[];
+  birthTime: string;
+  birthPlace: string;
 }
 
 export interface MessageDto {
@@ -171,16 +181,83 @@ export interface ConversationDto {
   messages: MessageDto[];
 }
 
+// 定向匹配的四维精细筛选条件（全部可选，多条件 AND 组合，空条件为全量排序）
+export interface MatchFilterDto {
+  // 兴趣标签 id 列表，市民命中任一即通过该条件
+  tags: string[];
+  interest: string;
+  reading: string;
+  diet: string;
+  values: string;
+}
+
+export type MatchDimensionKey = 'interest' | 'reading' | 'diet' | 'values';
+
+export interface MatchDimensionDto {
+  key: MatchDimensionKey;
+  label: string;
+  score: number;
+  note: string;
+}
+
+export type DestinyFacetKey = 'family' | 'innerChild' | 'hobby';
+
+// 命理画像单项：自我介绍明确说明优先（source='self'），命理推演仅作内部参考且不覆盖用户信息
+export interface DestinyFacetDto {
+  key: DestinyFacetKey;
+  label: string;
+  selfText: string | null;
+  destinyText: string;
+  source: 'self' | 'destiny';
+}
+
+export interface DestinyReportDto {
+  baziScore: number | null;
+  baziReason: string | null;
+  astrologyScore: number | null;
+  astrologyReason: string | null;
+  // 简化紫微契合：需要出生时刻，任一方缺失时刻为 null
+  ziweiScore: number | null;
+  ziweiReason: string | null;
+  // 命理轨道合成分（按可用项重分配权重），生日缺失为 null
+  destinyScore: number | null;
+  myFacets: DestinyFacetDto[];
+  theirFacets: DestinyFacetDto[];
+}
+
 export interface MatchScoreDto {
   citizenId: string;
   citizenName: string;
   avatarColor: string;
   total: number;
+  // 显式定向匹配轨道（权重 70%）：加权标签 + 兴趣/阅读/饮食/价值观四维
+  priorityScore: number;
+  // 隐式命理匹配轨道（权重 30%）：八字 + 星盘 + 简化紫微；生日缺失为 null 且权重并入定向轨道
+  destinyScore: number | null;
+  dimensions: MatchDimensionDto[];
+  destiny: DestinyReportDto;
+  // 兼容字段：历史三维分数、共享标签与理由保留
   tagScore: number;
   baziScore: number | null;
   astrologyScore: number | null;
   sharedTags: string[];
   reasons: string[];
+}
+
+export interface MyTagOriginDto {
+  id: string;
+  name: string;
+  groupName: string;
+  origin: TagOrigin;
+}
+
+export interface MatchResponseDto {
+  matches: MatchScoreDto[];
+  generatedAt: string;
+  filters: MatchFilterDto;
+  myTagOrigins: MyTagOriginDto[];
+  // 从市民饮食资料派生的可选筛选项（去重、保持出现顺序）
+  availableDiets: string[];
 }
 
 export interface ModelOptionDto {
@@ -216,6 +293,8 @@ export interface OnboardingWhoDto {
   values?: string;
   worldview?: string;
   lifeView?: string;
+  birthTime?: string;
+  birthPlace?: string;
   raw?: string;
 }
 
@@ -238,6 +317,8 @@ export interface ProfileUpdateDto {
   worldview?: string;
   lifeView?: string;
   idealPartner?: string;
+  birthTime?: string;
+  birthPlace?: string;
 }
 
 export interface PrivacyUpdateDto {
@@ -293,7 +374,7 @@ export function isOnboardingSubmission(value: unknown): value is OnboardingSubmi
 export function isProfileUpdate(value: unknown): value is ProfileUpdateDto {
   if (!isRecord(value)) return false;
   const allowed: (keyof ProfileUpdateDto)[] = [
-    'name', 'occupation', 'hobbies', 'diet', 'birthDate', 'bioSex', 'psychoSex',
+    'name', 'occupation', 'hobbies', 'diet', 'birthDate', 'birthTime', 'birthPlace', 'bioSex', 'psychoSex',
     'orientation', 'valuesText', 'worldview', 'lifeView', 'idealPartner',
   ];
   return Object.keys(value).every((key) => allowed.includes(key as keyof ProfileUpdateDto)) &&
@@ -392,6 +473,8 @@ export function normalizeOnboardingWho(value: Record<string, unknown>): Onboardi
     values: asString(value.values),
     worldview: asString(value.worldview),
     lifeView: asString(value.lifeView),
+    birthTime: asString(value.birthTime),
+    birthPlace: asString(value.birthPlace),
     raw: asString(value.raw),
   };
 }

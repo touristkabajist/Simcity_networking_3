@@ -167,7 +167,7 @@ export function App() {
           />
         )}
         {tab === 'match' && (
-          <MatchPanel onChatWith={openChat} />
+          <MatchPanel onChatWith={openChat} tags={boot.tags} />
         )}
         {tab === 'shop' && <ShopPanel />}
         {tab === 'vip' && <VipPanel />}

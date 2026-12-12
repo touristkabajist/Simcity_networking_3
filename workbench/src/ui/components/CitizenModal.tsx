@@ -78,6 +78,8 @@ export function CitizenModal({ citizenId, onClose, onChat }: CitizenModalProps) 
               <div><dt>性取向</dt><dd>{citizen.orientation || '暂未公开'}</dd></div>
               <div><dt>价值观</dt><dd>{citizen.valuesText || '暂未公开'}</dd></div>
               <div><dt>理想另一半</dt><dd>{citizen.idealPartner || '暂未公开'}</dd></div>
+              <div><dt>出生时刻</dt><dd>{citizen.birthTime || '暂未公开'}</dd></div>
+              <div><dt>出生地点</dt><dd>{citizen.birthPlace || '暂未公开'}</dd></div>
             </dl>
 
             <section className="citizen-tags">
