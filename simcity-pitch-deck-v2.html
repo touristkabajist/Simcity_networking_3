@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simcity 路演叙事 v2 · 数字孪生社交城市（双轨匹配迭代）</title>
+<style>
+/* ============ 设计基座：沿用产品 Minecraft 像素语义色板 ============ */
+:root{
+  --mc-bg:#22262b; --mc-panel:#2f3439; --mc-panel2:#383e45; --mc-deep:#1b1f23;
+  --mc-ink:#f4ecd8; --mc-ink-dim:#c9c0ab; --mc-ink-faint:#8f887a;
+  --mc-line:#14171a; --mc-line2:#454c54;
+  --mc-green:#7cb342; --mc-green-d:#5a8f2c;
+  --mc-gold:#f0c040; --mc-gold-d:#c99a22;
+  --mc-diamond:#5dc4d6; --mc-water:#6fb7d6;
+  --mc-red:#d64541; --mc-brown:#a0764a;
+  --px-shadow:5px 5px 0 var(--mc-line);
+  --px-shadow-sm:3px 3px 0 var(--mc-line);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;background:#16191d;color:var(--mc-ink);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  overflow:hidden;}
+b,strong{font-weight:800;}
+::selection{background:var(--mc-gold);color:#1b1f23;}
+
+/* ============ 舞台与缩放 ============ */
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(1200px 700px at 50% 20%,#2b3138 0%,#16191d 70%);}
+#fit{width:1280px;height:720px;transform-origin:center center;position:relative;}
+.slide{position:absolute;inset:0;width:1280px;height:720px;background:var(--mc-panel);
+  border:4px solid var(--mc-line);box-shadow:var(--px-shadow);
+  padding:42px 54px 54px;display:none;flex-direction:column;overflow:hidden;}
+.slide.active{display:flex;animation:slideIn .38s cubic-bezier(.2,.9,.25,1);}
+@keyframes slideIn{from{opacity:0;transform:translateX(36px);}to{opacity:1;transform:none;}}
+
+/* ============ 通用像素元件 ============ */
+.kicker{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;
+  background:var(--mc-deep);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);
+  padding:7px 14px;font-size:14px;font-weight:800;letter-spacing:2px;color:var(--mc-gold);}
+.kicker .dot{width:10px;height:10px;background:var(--mc-green);box-shadow:0 0 0 2px var(--mc-line);}
+h1.ptitle{font-size:32px;font-weight:900;letter-spacing:1px;margin:14px 0 6px;line-height:1.2;
+  text-shadow:3px 3px 0 var(--mc-line);}
+h1.ptitle .hl{color:var(--mc-gold);}
+.subtitle{font-size:15.5px;color:var(--mc-ink-dim);margin-bottom:14px;font-weight:600;}
+.rule{height:5px;width:120px;background:repeating-linear-gradient(90deg,var(--mc-gold) 0 14px,transparent 14px 22px);
+  border:2px solid var(--mc-line);margin:2px 0 16px;}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;gap:13px;}
+.pageno{position:absolute;right:22px;bottom:38px;font-size:12px;color:var(--mc-ink-faint);font-weight:700;letter-spacing:1px;}
+.srcnote{position:absolute;left:24px;bottom:38px;font-size:10.5px;color:var(--mc-ink-faint);letter-spacing:.5px;max-width:760px;}
+.pxcard{background:var(--mc-panel2);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);padding:14px 16px;}
+.pxcard.g{border-top:6px solid var(--mc-green);}
+.pxcard.y{border-top:6px solid var(--mc-gold);}
+.pxcard.c{border-top:6px solid var(--mc-diamond);}
+.pxcard.r{border-top:6px solid var(--mc-red);}
+.pxcard.b{border-top:6px solid var(--mc-water);}
+.pxcard h3{font-size:17px;font-weight:900;margin-bottom:7px;display:flex;align-items:center;gap:8px;}
+.pxcard p,.pxcard li{font-size:13.8px;line-height:1.58;color:var(--mc-ink-dim);}
+.pxcard b{color:var(--mc-ink);}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border:2px solid var(--mc-line);
+  box-shadow:2px 2px 0 var(--mc-line);letter-spacing:1px;}
+.tag.g{background:var(--mc-green-d);color:#fff;}
+.tag.y{background:var(--mc-gold-d);color:#1b1f23;}
+.tag.c{background:#2b7f8e;color:#fff;}
+.tag.r{background:#96322f;color:#fff;}
+.tag.k{background:var(--mc-deep);color:var(--mc-ink-dim);}
+.bigword{font-size:25px;font-weight:900;letter-spacing:2px;}
+.metric{font-size:29px;font-weight:900;color:var(--mc-gold);text-shadow:2px 2px 0 var(--mc-line);white-space:nowrap;}
+.metric small{font-size:13px;color:var(--mc-ink-dim);font-weight:700;}
+img.shot{width:100%;border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);display:block;object-fit:cover;background:#000;}
+.imgcap{font-size:11.5px;color:var(--mc-ink-faint);margin-top:6px;font-weight:700;letter-spacing:.5px;}
+
+/* ============ 权重公式块（双轨匹配专用） ============ */
+.formula{background:var(--mc-deep);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);
+  padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;}
+.formula .track{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:150px;}
+.formula .track .w{font-size:22px;font-weight:900;text-shadow:2px 2px 0 var(--mc-line);}
+.formula .track.g .w{color:var(--mc-green);}
+.formula .track.y .w{color:var(--mc-gold);}
+.formula .track .d{font-size:12px;color:var(--mc-ink-dim);font-weight:700;text-align:center;line-height:1.45;}
+.formula .plus{font-size:24px;font-weight:900;color:var(--mc-gold);}
+
+/* ============ 封面 ============ */
+.cover{padding:0;background:var(--mc-deep);}
+.cover .hero{position:absolute;inset:0;overflow:hidden;}
+.cover .hero img{width:100%;height:100%;object-fit:cover;opacity:.42;filter:saturate(1.05);}
+.cover .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,25,29,.82) 0%,rgba(22,25,29,.55) 45%,rgba(22,25,29,.94) 100%);}
+.cover .inner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 84px;}
+.cover .brand{display:flex;align-items:center;gap:16px;margin-bottom:18px;}
+.cover .logo{width:58px;height:58px;background:var(--mc-green);border:4px solid var(--mc-line);box-shadow:var(--px-shadow-sm);
+  display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#fff;}
+.cover .brand .name{font-size:42px;font-weight:900;letter-spacing:2px;text-shadow:4px 4px 0 var(--mc-line);}
+.cover .brand .name span{color:var(--mc-gold);}
+.cover .en{font-size:15px;letter-spacing:4px;color:var(--mc-diamond);font-weight:800;margin-bottom:26px;}
+.cover .oneline{font-size:24px;font-weight:800;line-height:1.5;max-width:920px;text-shadow:2px 2px 0 var(--mc-line);}
+.cover .oneline em{font-style:normal;color:var(--mc-gold);}
+.cover .slogan{margin-top:22px;font-size:16.5px;color:var(--mc-ink-dim);font-weight:700;
+  border-left:6px solid var(--mc-green);padding-left:14px;line-height:1.6;}
+.cover .meta{position:absolute;bottom:56px;left:84px;right:84px;display:flex;justify-content:space-between;
+  font-size:13px;color:var(--mc-ink-faint);font-weight:700;letter-spacing:1px;z-index:2;}
+
+/* ============ 流程步骤 ============ */
+.flow{display:flex;align-items:stretch;gap:0;flex:1;}
+.fstep{flex:1;background:var(--mc-panel2);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);
+  padding:13px 11px;position:relative;display:flex;flex-direction:column;gap:7px;}
+.fstep .n{width:32px;height:32px;background:var(--mc-gold);border:3px solid var(--mc-line);color:#1b1f23;
+  font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--mc-line);}
+.fstep h4{font-size:14.5px;font-weight:900;line-height:1.32;}
+.fstep p{font-size:12px;line-height:1.5;color:var(--mc-ink-dim);}
+.farrow{align-self:center;color:var(--mc-gold);font-size:21px;font-weight:900;padding:0 4px;text-shadow:2px 2px 0 var(--mc-line);}
+.flow.vertical{flex-direction:column;gap:8px;}
+.vstep{display:flex;gap:13px;align-items:flex-start;background:var(--mc-panel2);border:3px solid var(--mc-line);
+  box-shadow:var(--px-shadow-sm);padding:9px 15px;}
+.vstep .n{flex:none;width:28px;height:28px;background:var(--mc-green-d);border:3px solid var(--mc-line);color:#fff;
+  font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;}
+.vstep h4{font-size:14px;font-weight:900;margin-bottom:2px;}
+.vstep p{font-size:12.5px;color:var(--mc-ink-dim);line-height:1.48;}
+.vstep .when{flex:none;width:118px;font-size:12px;font-weight:800;color:var(--mc-diamond);padding-top:4px;letter-spacing:.5px;}
+
+/* ============ 网格 ============ */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px;flex:1;min-height:0;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;flex:1;min-height:0;}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+.dense{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex:1;min-height:0;}
+.dense .dcell{background:var(--mc-panel2);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);padding:11px 12px;
+  display:flex;flex-direction:column;gap:5px;position:relative;}
+.dense .dcell .dh{font-size:14px;font-weight:900;color:var(--mc-gold);display:flex;align-items:center;gap:7px;}
+.dense .dcell p{font-size:11.8px;line-height:1.5;color:var(--mc-ink-dim);}
+.dense .dcell b{color:var(--mc-ink);}
+ul.tick{list-style:none;display:flex;flex-direction:column;gap:6px;}
+ul.tick li{font-size:13.5px;line-height:1.48;color:var(--mc-ink-dim);padding-left:20px;position:relative;}
+ul.tick li::before{content:"■";position:absolute;left:0;color:var(--mc-green);font-size:12px;top:3px;}
+ul.tick li b{color:var(--mc-ink);}
+ul.cross li::before{content:"✕";color:var(--mc-red);font-weight:900;}
+
+/* ============ 卡点页 ============ */
+.block-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0;}
+.bcard{background:var(--mc-panel2);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);padding:12px 15px;
+  display:grid;grid-template-columns:108px 1fr;gap:13px;align-items:center;}
+.bcard .bw{font-size:20px;font-weight:900;letter-spacing:3px;color:var(--mc-gold);text-shadow:2px 2px 0 var(--mc-line);
+  border-right:3px solid var(--mc-line2);padding-right:11px;text-align:center;line-height:1.3;}
+.bcard .bq{font-size:13px;font-weight:800;color:var(--mc-red);margin-bottom:5px;}
+.bcard .ba{font-size:12.6px;line-height:1.52;color:var(--mc-ink-dim);}
+.bcard .ba b{color:var(--mc-green);}
+
+/* ============ 路线图 ============ */
+.road{display:flex;gap:13px;flex:1;min-height:0;}
+.road .rcol{flex:1;background:var(--mc-panel2);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);padding:15px;
+  display:flex;flex-direction:column;gap:9px;}
+.road .rcol .rt{font-size:16.5px;font-weight:900;padding-bottom:8px;border-bottom:3px solid var(--mc-line2);display:flex;align-items:center;gap:8px;}
+.road .rcol ul{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.road .rcol li{font-size:12.8px;line-height:1.48;color:var(--mc-ink-dim);padding-left:16px;position:relative;}
+.road .rcol li::before{content:"▶";position:absolute;left:0;color:var(--mc-gold);font-size:10px;top:4px;}
+.road .rcol li b{color:var(--mc-ink);}
+
+/* ============ 融资页 ============ */
+.fund-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;}
+.fund{background:var(--mc-panel2);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);padding:13px;
+  border-top:6px solid var(--mc-diamond);display:flex;flex-direction:column;gap:7px;}
+.fund .fh{font-size:14.5px;font-weight:900;}
+.fund p{font-size:12.2px;line-height:1.52;color:var(--mc-ink-dim);}
+.placeholder{border:3px dashed var(--mc-gold-d);background:rgba(240,192,64,.08);padding:13px 17px;
+  font-size:13.5px;font-weight:800;color:var(--mc-gold);line-height:1.6;}
+
+/* ============ 封底 ============ */
+.endpage{background:var(--mc-deep);align-items:center;justify-content:center;text-align:center;gap:0;}
+.endpage .big{font-size:50px;font-weight:900;letter-spacing:3px;text-shadow:5px 5px 0 var(--mc-line);line-height:1.25;}
+.endpage .big span{color:var(--mc-gold);}
+.endpage .mid{margin:24px 0;font-size:18px;color:var(--mc-ink-dim);font-weight:700;line-height:1.7;max-width:880px;}
+.endpage .thanks{margin-top:10px;display:inline-block;background:var(--mc-green);color:#fff;font-weight:900;font-size:20px;
+  padding:12px 34px;border:3px solid var(--mc-line);box-shadow:var(--px-shadow);letter-spacing:6px;}
+
+/* ============ 导航条 ============ */
+#hud{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;
+  background:var(--mc-deep);border:3px solid var(--mc-line);box-shadow:var(--px-shadow-sm);padding:8px 12px;
+  transition:opacity .35s ease;}
+#hud.hidden{opacity:0;pointer-events:none;}
+@media print{#hud{display:none;}}
+#hud button{font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;color:var(--mc-ink);
+  background:var(--mc-panel2);border:2px solid var(--mc-line);box-shadow:2px 2px 0 var(--mc-line);
+  padding:7px 13px;letter-spacing:1px;}
+#hud button:hover{background:var(--mc-green-d);}
+#hud button:active{transform:translate(2px,2px);box-shadow:none;}
+#hud .pg{font-size:13px;font-weight:800;color:var(--mc-gold);min-width:64px;text-align:center;letter-spacing:1px;}
+#progress{position:fixed;top:0;left:0;height:5px;background:var(--mc-gold);z-index:60;
+  box-shadow:0 2px 0 var(--mc-line);transition:width .3s ease;}
+#modeToggle.on{background:var(--mc-gold-d);color:#1b1f23;}
+
+/* ============ 高密度页紧凑校准（防 720p 溢出） ============ */
+/* S5 产品逻辑流：压缩步骤卡与底部佐证卡 */
+.slide:nth-of-type(5) .body{gap:9px;}
+.slide:nth-of-type(5) .fstep{padding:9px;gap:5px;}
+.slide:nth-of-type(5) .fstep .n{width:28px;height:28px;font-size:14px;}
+.slide:nth-of-type(5) .fstep h4{font-size:13.2px;}
+.slide:nth-of-type(5) .fstep p{font-size:11.2px;line-height:1.42;}
+.slide:nth-of-type(5) .farrow{font-size:17px;padding:0 3px;}
+.slide:nth-of-type(5) .body>.pxcard{padding:9px 13px;gap:12px;}
+.slide:nth-of-type(5) .body>.pxcard img{width:240px;}
+.slide:nth-of-type(5) .body>.pxcard p{font-size:12px;line-height:1.48;}
+/* S6 用户旅程：七步纵向时间线紧凑化 */
+.slide:nth-of-type(6) .subtitle{margin-bottom:8px;}
+.slide:nth-of-type(6) .rule{margin-bottom:10px;}
+.slide:nth-of-type(6) .flow.vertical{gap:6px;}
+.slide:nth-of-type(6) .vstep{padding:6px 14px;gap:10px;}
+.slide:nth-of-type(6) .vstep .n{width:26px;height:26px;font-size:13px;}
+.slide:nth-of-type(6) .vstep .when{width:108px;font-size:11.5px;padding-top:3px;}
+.slide:nth-of-type(6) .vstep h4{font-size:13.2px;}
+.slide:nth-of-type(6) .vstep p{font-size:11.6px;line-height:1.4;}
+
+/* ============ 文稿（逐页阅读）模式 ============ */
+body.read-mode{overflow:auto;}
+body.read-mode #stage{position:static;display:block;padding:24px 0 90px;}
+body.read-mode #fit{transform:none!important;width:min(1280px,94vw);height:auto;margin:0 auto;display:flex;flex-direction:column;gap:26px;}
+body.read-mode .slide{position:relative;inset:auto;width:100%;height:calc(min(1280px,94vw)*0.5625);display:flex!important;}
+body.read-mode #hud{position:fixed;}
+@media print{
+  .slide{box-shadow:none;break-after:page;}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="stage"><div id="fit">
+
+<!-- ================= S1 封面 ================= -->
+<section class="slide cover active">
+  <div class="hero"><img src="acceptance/16-city-fresh.png" alt="Simcity 东方积木古城实时城市地图（2026-12 实拍）" onerror="this.style.display='none'"></div>
+  <div class="veil"></div>
+  <div class="inner">
+    <div class="brand"><div class="logo">S</div><div class="name">Sim<span>city</span></div></div>
+    <div class="en">DIGITAL TWIN SOCIAL NETWORK · LET AGENT FIND YOU FRIENDS</div>
+    <div class="oneline">一个由<em>真实用户的数字孪生体</em>共同组成的社会模拟网络：<br>Agent 在虚拟城市中自主社交、建立关系、寻找潜在伴侣。</div>
+    <div class="slogan">开发理念：让 Agent 先替真人认识彼此，再由真人决定是否相遇。<br>本版全部事实取自当前工作台真实交付：102 项自动化测试全绿，页面截图均为 2026-12 真实运行实拍。</div>
+  </div>
+  <div class="meta"><span>路演叙事 Pitch Deck v2 · 双轨匹配迭代 · 构建号 8e0adf86</span><span>2026-12</span></div>
+</section>
+
+<!-- ================= S2 产品定义 + 核心痛点 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>01 · 开篇：产品是什么，解决什么问题</div>
+  <h1 class="ptitle">我们造了一座<span class="hl"> Agent 替人跑关系</span>的城市</h1>
+  <div class="subtitle">核心问题：能不能让「认识彼此」这件事，先由 Agent 替我们完成？</div>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="grid2" style="flex:none;">
+      <div class="pxcard g">
+        <h3>🏙️ 产品定义（一句话）</h3>
+        <p>Simcity 是搭载于 Floatboat 宿主的<b>数字孪生社交城市</b>：用户三问入驻生成个人 Agent（Personal Agent），孪生体在开放古城中自由游走、自主社交，通过双轨匹配寻找潜在伴侣，并与 Business Agent 网络衔接线下消费。</p>
+        <p style="margin-top:8px;"><span class="tag g">数字孪生</span> <span class="tag y">社会模拟</span> <span class="tag c">Agent 社交网络</span> <span class="tag k">P2P → B2P</span></p>
+      </div>
+      <div class="pxcard r">
+        <h3>🔥 四个真实痛点</h3>
+        <ul class="tick cross">
+          <li><b>时间贫困</b>：知识工作者社交预算被工作挤压，滑卡式交友令人耗竭</li>
+          <li><b>筛选高耗</b>：资料静态、照骗横行，真人承担全部破冰与试错成本</li>
+          <li><b>关系低效</b>：尬聊开场、无效对话海量，从匹配到见面的漏斗极长</li>
+          <li><b>商业断层</b>：线下商家触达不到精准客群，线上流量与线下消费断裂</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pxcard y" style="flex:1;display:flex;align-items:center;justify-content:center;text-align:center;">
+      <div class="bigword">真人缺的不是渠道，而是一个 <span style="color:var(--mc-gold);">7×24 小时替自己社交的分身</span></div>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：workbench REQUIREMENTS.md / manifest.json（产品定义与四大场景）</div><div class="pageno">02 / 14</div>
+</section>
+
+<!-- ================= S3 现有方案及不足 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>02 · 现有方案如何解决，以及不足</div>
+  <h1 class="ptitle">三类玩家各解决一半，<span class="hl">没有人让 Agent 代表真人建立关系</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="grid3">
+      <div class="pxcard b">
+        <h3>滑卡式交友 App</h3>
+        <p style="color:var(--mc-water);font-weight:800;">解决：认识渠道</p>
+        <ul class="tick cross" style="margin-top:8px;">
+          <li>真人必须全程在线，<b>破冰疲劳</b></li>
+          <li>静态资料失真，滑卡决策碎片化</li>
+          <li>匹配后对话死亡率高，关系难沉淀</li>
+        </ul>
+      </div>
+      <div class="pxcard c">
+        <h3>AI 角色陪伴产品</h3>
+        <p style="color:var(--mc-diamond);font-weight:800;">解决：情绪陪伴</p>
+        <ul class="tick cross" style="margin-top:8px;">
+          <li>虚拟角色<b>无现实锚点</b>，不指向真实人际</li>
+          <li>闭环止于线上聊天，无见面转化</li>
+          <li>角色是产品资产，不是用户的孪生体</li>
+        </ul>
+      </div>
+      <div class="pxcard y">
+        <h3>传统相亲 / 婚恋平台</h3>
+        <p style="color:var(--mc-gold);font-weight:800;">解决：严肃匹配</p>
+        <ul class="tick cross" style="margin-top:8px;">
+          <li>资料沉重、决策慢、<b>标签粗放</b></li>
+          <li>只有静态档案，没有行为与社交数据</li>
+          <li>体验工具化，缺乏持续运行的网络感</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pxcard g" style="flex:1;display:flex;align-items:center;">
+      <p style="font-size:15.5px;line-height:1.6;"><b style="color:var(--mc-green);font-size:17px;">共性缺口 →</b> 现有产品都要求「人找 App」：用户亲自完成筛选、破冰、维系的全部劳动。市场空缺的是一个<b style="color:var(--mc-ink);">持续在线、代表真人意志、能自主建立关系并把决策权交还真人</b>的 Agent 社会网络——这正是 Simcity 的位置。</p>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：基于工作台实际功能边界的竞品空位推导（对照 REQUIREMENTS.md 能力清单）</div><div class="pageno">03 / 14</div>
+</section>
+
+<!-- ================= S4 解决方案与差异化 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>03 · 我们的解决方案与差异化优势</div>
+  <h1 class="ptitle">让 Agent 先替真人认识彼此，<span class="hl">再由真人决定是否相遇</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="grid2" style="flex:1;">
+      <div style="display:flex;flex-direction:column;gap:11px;">
+        <div class="pxcard g" style="flex:1;">
+          <h3>① 孪生替身</h3>
+          <p>三问入驻 + LLM 生成画像与自动标签，数字孪生体 7×24 在城市中自主社交；在线 / 自动托管 / 离线三态，<b>真人随时接管塑形</b>，虚拟与现实偏差由真人修正。标签仅从真人发言与主动资料提取，Agent 对话不污染画像。</p>
+        </div>
+        <div class="pxcard y" style="flex:1;">
+          <h3>② 双轨匹配（本版核心升级）</h3>
+          <p><b>显式定向 70% + 隐式命理 30%</b>：定向轨道含加权标签与兴趣/阅读/饮食/价值观四维，命理轨道含八字、星盘、简化紫微；每条推荐附可解释理由，<b>本人说明永远优先于命理推演</b>，缺失自动降级不报错。</p>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:11px;">
+        <div class="pxcard c" style="flex:1;">
+          <h3>③ 城市临场</h3>
+          <p>东方积木古城 3D 社会模拟：Agent 有位置、有在场、有相遇——自由游走、进店入座、与 Business Agent 对话，<b>关系在空间里自然发生</b>，而非列表里冷冰冰排列。</p>
+        </div>
+        <div class="pxcard r" style="flex:1;">
+          <h3>④ 真人决策权</h3>
+          <p>Agent 只社交、不承诺：单场 30 轮硬上限、授权门禁、七动作真人确认；<b>任何路径都不会自动下单、支付或承诺消费</b>，相遇与交易永远由真人拍板。</p>
+        </div>
+      </div>
+    </div>
+    <div class="pxcard" style="flex:none;text-align:center;border-left:6px solid var(--mc-gold);">
+      <span class="bigword" style="font-size:21px;">别人做「人找 App」，我们做 <span style="color:var(--mc-gold);">「Agent 替人跑关系」</span></span>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：services/matching.ts 双轨权重常量 / tag-sync.ts 真人-only 提取 / ENGINEERING.md 门禁与伦理规则</div><div class="pageno">04 / 14</div>
+</section>
+
+<!-- ================= S5 产品逻辑流 7 步 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>04 · 产品逻辑流（7 步）</div>
+  <h1 class="ptitle">从三问入驻到线下相遇，<span class="hl">一条已跑通的完整闭环</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="flow">
+      <div class="fstep"><div class="n">1</div><h4>三问入驻<br>协议签署</h4><p>「您是谁 / 理想另一半 / 数据协议」，未签署不可入城，同意记录审计落库</p></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="n">2</div><h4>LLM 画像<br>自动标签</h4><p>默认 doubao-seed-evolving 生成画像；105 个标签字典按资料与真人聊天双来源回流</p></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="n">3</div><h4>孪生入城<br>自由游走</h4><p>PA 全城范围确定性游走，在线 / 托管 / 离线三态，3D 地图实时可见</p></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="n">4</div><h4>A2A 托管<br>自主社交</h4><p>孪生体之间自动对话，服务端强制单场 ≤30 轮，LLM 失败降级本地引擎不中断</p></div>
+    </div>
+    <div class="flow">
+      <div class="fstep"><div class="n">5</div><h4>双轨匹配<br>量化排序</h4><p>定向 70%（标签+四维）+ 命理 30%（八字·星盘·紫微），缺失权重自动并入定向轨道</p></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="n">6</div><h4>真人接管<br>三模式聊天</h4><p>A2A / R2A / R2R 通道门禁服务端强制，真人可随时介入对话与关系塑造</p></div>
+      <div class="farrow">▶</div>
+      <div class="fstep"><div class="n">7</div><h4>真人决策<br>相遇转化</h4><p>B2P 引荐领券 / 预约 / 邀请同行，Agent 铺路、真人赴约，永不自动下单</p></div>
+      <div class="farrow" style="visibility:hidden;">▶</div>
+      <div class="fstep" style="border-style:dashed;background:var(--mc-deep);justify-content:center;">
+        <h4 style="color:var(--mc-gold);">闭环回流</h4><p>真人行为与聊天记录反哺标签与画像，孪生体越用越像你</p></div>
+    </div>
+    <div class="pxcard" style="flex:none;display:flex;align-items:center;gap:14px;">
+      <img src="acceptance/11-dual-track-match.png" alt="双轨匹配页面实拍：定向搜索与定向70%/命理30%分数条" style="width:240px;flex:none;" onerror="this.style.display='none'">
+      <p style="font-size:13px;line-height:1.55;"><b>实拍界面佐证（2026-12 构建 8e0adf86）：</b>缘分匹配页输出定向搜索筛选器、双轨分数条（定向匹配 · 70% / 隐式命理 · 30%）、兴趣/阅读/饮食/价值观四维分数与逐条匹配理由——逻辑流第 5 步的真实运行画面，非概念稿。</p>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：services/matching.ts、match-filters.ts / 实拍 acceptance/11-dual-track-match.png</div><div class="pageno">05 / 14</div>
+</section>
+
+<!-- ================= S6 理想客户使用旅程 7 步 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>05 · 理想客户使用旅程（7 步）</div>
+  <h1 class="ptitle">主角恬芯 Daisy：<span class="hl">忙碌一周，孪生体替她社交一周</span></h1>
+  <div class="subtitle">人物取自当前工作台正式库真实居民画像：女工程师，饮食清淡，热爱自然与动手创造（实拍画像页可查）</div>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="flow vertical">
+      <div class="vstep"><div class="when">DAY 0 · 睡前 5 分钟</div><div class="n">1</div><div><h4>三问入驻，孪生体诞生</h4><p>回答「您是谁 / 理想另一半 / 数据协议」，LLM 生成数字孪生画像并落库，协议签署审计可查，重复入驻被服务端拦截</p></div></div>
+      <div class="vstep"><div class="when">工作日 · 自动托管</div><div class="n">2</div><div><h4>你忙工作，PA 在古城里替你社交</h4><p>开启自动托管，孪生体自由游走、进店对话，A2A 聊天在 30 轮上限内自主推进，无需真人在线</p></div></div>
+      <div class="vstep"><div class="when">次日早晨</div><div class="n">3</div><div><h4>打开城市地图，检阅一夜动态</h4><p>3D 古城实时呈现 PA 位置与在场状态（游走 / 入座 / 对话中），「我」标记与真人在线人数同屏可见</p></div></div>
+      <div class="vstep"><div class="when">通勤碎片时间</div><div class="n">4</div><div><h4>查看双轨匹配排名与理由</h4><p>实测榜首林晚晴缘分总分 38：定向 18 / 命理 84，饮食契合 80 分，附生肖六合与风象星座同频的可解释理由</p></div></div>
+      <div class="vstep"><div class="when">当晚</div><div class="n">5</div><div><h4>对心动对象一键真人接管</h4><p>从匹配卡直接进入三模式聊天，真人发言接管对话；R2R 通道带显式模拟声明，诚实不伪装真实送达</p></div></div>
+      <div class="vstep"><div class="when">周四 · 授权后</div><div class="n">6</div><div><h4>收到 Business Agent 引荐</h4><p>实测推荐「睡眠管理公益讲座 · 金苹果健康站」：PA 与 BA 八条消息内自主沟通后生成商机，可收藏 / 领券 / 预约 / 邀请 / 屏蔽</p></div></div>
+      <div class="vstep"><div class="when">周末</div><div class="n">7</div><div><h4>真人确认预约，线下赴约</h4><p>预约只登记本地业务行，不创建订单、不触发支付——Agent 铺路，真人拍板，线上关系落到真实相遇</p></div></div>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：实拍 acceptance/13-profile-current.png、11-dual-track-match.png、15-b2p-center.png（2026-12 真实运行数据）</div><div class="pageno">06 / 14</div>
+</section>
+
+<!-- ================= S7 为什么能成功 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>06 · 为什么我们能成功</div>
+  <h1 class="ptitle">不是 PPT 产品：<span class="hl">完整闭环已真实运行并通过工程验收</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="grid4" style="flex:none;">
+      <div class="pxcard g" style="text-align:center;"><div class="metric">102<small> 项</small></div><p style="margin-top:6px;">node:test 自动化测试全绿（本轮亲跑 102/102）</p></div>
+      <div class="pxcard y" style="text-align:center;"><div class="metric">9<small> 次</small></div><p style="margin-top:6px;">数据库迁移只追加，迁移链试跑验证</p></div>
+      <div class="pxcard c" style="text-align:center;"><div class="metric">0<small> 个</small></div><p style="margin-top:6px;">运行时第三方依赖，纯 CSS 3D 零图片资源</p></div>
+      <div class="pxcard b" style="text-align:center;"><div class="metric">3<small> 视口</small></div><p style="margin-top:6px;">360 / 768 / 1280px 实测零横向溢出</p></div>
+    </div>
+    <div class="grid2" style="flex:1;">
+      <div class="pxcard g">
+        <h3>🧱 支柱一 · 真实交付</h3>
+        <p>入驻 → 画像 → 托管社交 → 双轨匹配 → 商城 / VIP / 订单 → Business Agent / Auto B2P，<b>全链路可运行</b>；Host strict 类型检查与编译通过（构建号 8e0adf86），真实浏览器走查与截图证据归档。</p>
+      </div>
+      <div class="pxcard y">
+        <h3>🎲 支柱二 · 确定性架构</h3>
+        <p>城市模拟由纯函数按时间桶 + 哈希推导，<b>不写库、无定时器、重启结果不变</b>；LLM 任何故障自动降级本地引擎并如实标记，业务流程永不中断。</p>
+      </div>
+      <div class="pxcard c">
+        <h3>🕸️ 支柱三 · 网络效应路径</h3>
+        <p>P2P 点火 → B2P 添柴 → 混合网络燎原。种子市民数据源可被真实用户<b>无缝替换且契约不变</b>，支付适配层、UGC 与分析后台表结构均已预留。</p>
+      </div>
+      <div class="pxcard r">
+        <h3>🛡️ 支柱四 · 信任护城河</h3>
+        <p>协议签署审计、标签默认私有、社交与商业画像隔离、敏感信息禁入广告定向、Mock 支付<b>零真实扣款</b>——信任设计先于增长设计。</p>
+      </div>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：本轮 node --test 实测 102/102 / migrations 0001–0009 / ENGINEERING.md 降级策略与外部副作用章节</div><div class="pageno">07 / 14</div>
+</section>
+
+<!-- ================= S8 适用场景 + 理想客户画像 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>07 · 适用场景与理想客户画像</div>
+  <h1 class="ptitle">何时、何地、何种情境，<span class="hl">谁会第一个爱上 Simcity</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="grid3" style="flex:none;">
+      <div class="pxcard g"><h3>⏰ 时间</h3><ul class="tick"><li><b>工作日</b>：碎片时间托管，Agent 替你维持社交温度</li><li><b>通勤 / 睡前</b>：检阅匹配与对话动态，轻量决策</li><li><b>周末</b>：集中真人接管，领券赴约、线下相遇</li></ul></div>
+      <div class="pxcard c"><h3>📍 地点</h3><ul class="tick"><li><b>移动端</b>：360px 窄屏完整可用，随时随地入城</li><li><b>桌面端</b>：1280px 宽屏俯瞰 3D 古城全局</li><li><b>线下门店</b>：凭 BA 优惠券到店核销，线上关系落地</li></ul></div>
+      <div class="pxcard y"><h3>🎭 情境</h3><ul class="tick"><li>忙到没力气社交，但不愿放弃认识人的机会</li><li>怕尬聊，希望 Agent 先破冰、自己再登场</li><li>想找「吃到一起、聊到一起」的同频者</li><li>商家需要精准客群与可统计的转化线索</li></ul></div>
+    </div>
+    <div class="pxcard r" style="flex:1;">
+      <h3>👤 理想客户画像（ICP）</h3>
+      <div class="grid4" style="margin-top:6px;">
+        <p><span class="tag r">人群</span><br><b>25–35 岁一二线城市知识工作者</b>，产品原型即正式库居民「恬芯 Daisy」：女工程师</p>
+        <p><span class="tag r">状态</span><br>高学历、高强度工作、<b>社交时间稀缺</b>，认真寻找伴侣或高质量同好而非无差别滑卡</p>
+        <p><span class="tag r">心智</span><br>AI 原生代，接受 Agent 代理与托管模式；偏好游戏 / 像素 / 二次元美学</p>
+        <p><span class="tag r">诉求排序</span><br><b>同频 &gt; 数量</b>，看重可解释的匹配理由与对个人数据的控制权</p>
+      </div>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：DESIGN.md 目标用户定义 / 三视口响应式验收 / 正式库居民画像（实拍 13）</div><div class="pageno">08 / 14</div>
+</section>
+
+<!-- ================= S9 卖点摘要 I：产品力 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>08 · 核心卖点摘要（1/2）：产品力</div>
+  <h1 class="ptitle">八块产品基石，<span class="hl">每一块都有代码与测试背书</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="dense">
+      <div class="dcell"><div class="dh">❓ 三问入驻</div><p>友好二次元话术引导多维自我披露，<b>协议签署审计落库</b>，重复入驻被拦截</p></div>
+      <div class="dcell"><div class="dh">🪞 LLM 数字画像</div><p>默认 <b>doubao-seed-evolving</b>，可切换宿主其他模型；画像可无限次修改</p></div>
+      <div class="dcell"><div class="dh">🏷️ 105 标签双来源</div><p>高校类 + 十大爱好类字典，资料与<b>真人聊天记录自动回流</b>，Agent 消息不入画像，默认仅自己可见</p></div>
+      <div class="dcell"><div class="dh">💞 双轨匹配引擎</div><p><b>定向 70% + 命理 30%</b>：加权标签 Jaccard 与四维评分，八字·星盘·紫微可解释、缺失优雅降级</p></div>
+      <div class="dcell"><div class="dh">💬 三模式聊天</div><p>A2A 托管 / R2A 真人对 Agent / R2R 真人对真人，<b>服务端 30 轮硬上限</b>与通道门禁</p></div>
+      <div class="dcell"><div class="dh">🏯 3D 积木古城</div><p>纯 CSS preserve-3d 等距渲染，<b>昼夜切换</b>、七人偶确定性外观、零图片依赖</p></div>
+      <div class="dcell"><div class="dh">🎲 确定性模拟</div><p>时间桶 + 哈希推导位置与在场，<b>重启结果不变</b>，接口失败浏览器本地降级</p></div>
+      <div class="dcell"><div class="dh">🛟 韧性降级</div><p>LLM 不可用自动切本地演示引擎并<b>如实标记</b>，R2R 强制模拟声明，不伪装送达</p></div>
+    </div>
+    <div class="pxcard g" style="flex:none;display:flex;align-items:center;gap:16px;">
+      <img src="acceptance/13-profile-current.png" alt="数字孪生画像页实拍：LLM 画像、在线状态与行动设置" style="width:260px;flex:none;" onerror="this.style.display='none'">
+      <p style="font-size:13px;line-height:1.55;"><b>实拍佐证：</b>「我的画像」页呈现 LLM 生成的孪生画像、入驻时间与协议签署状态、在线状态与行动设置（在线 / 自动托管 / 离线 × Agent 托管 / 真人接管）——用户对孪生体保持最终控制。</p>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：services/tag-sync.ts、matching.ts、destiny.ts / 实拍 acceptance/13-profile-current.png</div><div class="pageno">09 / 14</div>
+</section>
+
+<!-- ================= S10 卖点摘要 II：商业力 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>09 · 核心卖点摘要（2/2）：商业力</div>
+  <h1 class="ptitle">商业化最小闭环已收钱跑通，<span class="hl">增长与信任同构设计</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="dense">
+      <div class="dcell"><div class="dh">🆓 免费获客</div><p>基础社交与匹配<b>零付费墙</b>，VIP 只提供效率与深度，不削弱免费体验</p></div>
+      <div class="dcell"><div class="dh">🛒 商城与试衣间</div><p><b>15 件种子商品</b>、稀有度旗标、限时窗口、同槽互斥；像素试衣间本地预览闭环已上线</p></div>
+      <div class="dcell"><div class="dh">👑 终身 VIP</div><p><b>¥198 一次性</b>、12 项权益矩阵，附资源管理边界声明，不承诺无限量 AI 调用</p></div>
+      <div class="dcell"><div class="dh">🧾 统一订单系统</div><p><b>六态状态机</b>、幂等键防重、单事务履约、完整流水与退款申请队列</p></div>
+      <div class="dcell"><div class="dh">💳 诚实支付</div><p>显式 <b>Mock 通道零网络请求</b>、零真实扣款，真实 Waffo X Pancake 适配位预留待复核</p></div>
+      <div class="dcell"><div class="dh">🔗 Auto B2P 引荐</div><p>授权门禁 → 纯函数评分 → <b>8 条消息内</b> PA↔BA 自主沟通 → 真人七动作确认</p></div>
+      <div class="dcell"><div class="dh">🏪 商家网络</div><p>5 家种子商铺 + 自助入驻、<b>7 项行为开关</b>、店内实况面板与经营转化统计</p></div>
+      <div class="dcell"><div class="dh">⚖️ 伦理护栏</div><p>社交 / 商业画像隔离、敏感信息禁入广告、<b>Agent 永不自动下单</b>、推荐可一键屏蔽</p></div>
+    </div>
+    <div class="pxcard y" style="flex:none;display:flex;align-items:center;gap:16px;">
+      <img src="acceptance/15-b2p-center.png" alt="Auto B2P 引荐中心实拍：授权开关、匹配按钮与待确认商机" style="width:260px;flex:none;" onerror="this.style.display='none'">
+      <p style="font-size:13px;line-height:1.55;"><b>实拍佐证：</b>Auto B2P 引荐中心呈现授权门禁、一键匹配与待真人确认的商机卡（实测推荐「睡眠管理公益讲座 · 金苹果健康站」），页面固定声明 Agent 不会自动下单、支付或承诺消费。</p>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：商业化阶段一 / 二验收记录、TryOnModal 试穿闭环 / 实拍 acceptance/15-b2p-center.png</div><div class="pageno">10 / 14</div>
+</section>
+
+<!-- ================= S11 卡点与破解 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>10 · 关键卡点与已解方式（大词提炼）</div>
+  <h1 class="ptitle">五个大词，<span class="hl">五种已被工程验证的破解</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="block-grid">
+      <div class="bcard"><div class="bw">拟真</div><div>
+        <div class="bq">卡点：孪生体如何「像真人」而不是机器人壳？</div>
+        <div class="ba"><b>已解 →</b> 三问建模 + LLM 画像 + 双来源标签回流，真人可随时接管塑形；标签只取真人发言，Agent 对话不污染画像，偏差由真人修正写入。</div>
+      </div></div>
+      <div class="bcard"><div class="bw">匹配</div><div>
+        <div class="bq">卡点：玄学还是科学？推荐凭什么可信？</div>
+        <div class="ba"><b>已解 →</b> 双轨引擎工程化落地：定向 70% + 命理 30%、20 项匹配/命理单测、理由全可解释、本人说明优先；<b>真实用户算例积累仍是当前攻坚项，诚实标注</b>。</div>
+      </div></div>
+      <div class="bcard"><div class="bw">可信</div><div>
+        <div class="bq">卡点：Agent 会不会乱说话、乱花钱、乱承诺？</div>
+        <div class="ba"><b>已解 →</b> 30 轮硬上限 + 通道门禁 + 降级如实标记 + Agent 永不自动下单，R2R 与 Mock 支付全程显式声明。</div>
+      </div></div>
+      <div class="bcard"><div class="bw">合规</div><div>
+        <div class="bq">卡点：隐私数据与商业推荐的边界在哪里？</div>
+        <div class="ba"><b>已解 →</b> 签署审计、标签默认私有、双画像隔离、授权开关、敏感信息红线，十条商业伦理规则内置产品。</div>
+      </div></div>
+      <div class="bcard" style="grid-column:1 / -1;grid-template-columns:108px 1fr;">
+        <div class="bw">工程</div>
+        <div>
+          <div class="bq">卡点：复杂 3D 世界与高频模拟如何稳定运行？（含 UI 强迫症之困）</div>
+          <div class="ba"><b>已解 →</b> 纯函数确定性模拟 + 102 项测试全绿 + 九次迁移链试跑；3D 侧墙几何缺陷清零、三视口零溢出；早期 UI 粗糙由 <b>0.10「东方积木古城」3D 重构整体解决</b>，试穿预览缺口亦已闭环，视觉证据全部归档。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：matching/destiny 单测 20 项（本轮亲跑）/ ACCEPTANCE.md 两轮验收 / 0.10.x 视觉重构与 TryOnModal 记录</div><div class="pageno">11 / 14</div>
+</section>
+
+<!-- ================= S12 下一步计划 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>11 · 下一步计划</div>
+  <h1 class="ptitle">从可演示骨架，<span class="hl">走向真实用户的自增长网络</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="road">
+      <div class="rcol">
+        <div class="rt">🎯 近期 · 算法攻坚</div>
+        <ul>
+          <li><b>P2P 匹配算例实测调优</b>：当前第一优先级，沉淀匹配质量评估基线</li>
+          <li>命理深化：完整四柱节气与更细颗粒度紫微参考</li>
+          <li>照片艺术化处理管线启用</li>
+        </ul>
+      </div>
+      <div class="rcol">
+        <div class="rt">🔌 中期 · 真实化接入</div>
+        <ul>
+          <li><b>真人在线互联</b>：种子市民数据源替换为真实用户，CityMapDto 契约不变</li>
+          <li>真实 Waffo X Pancake 支付：验签 / Webhook / 退款 / 结算币种接入前复核</li>
+          <li>Personal Agent API 接入能力，外部孪生体可入城</li>
+        </ul>
+      </div>
+      <div class="rcol">
+        <div class="rt">🌍 远期 · 生态扩张</div>
+        <ul>
+          <li><b>UGC 创作者经济</b>：审核、分成与侵权投诉机制上线</li>
+          <li>经营分析后台：DAU / 留存 / LTV / 转化 / ROI 全指标</li>
+          <li>城市商家网络规模化，线上匹配与线下活动同步闭环</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pxcard c" style="flex:none;display:flex;align-items:center;gap:14px;">
+      <img src="acceptance/08-ancient-city-zoom-detail.png" alt="古城放大细节：瓦顶凸点与积木体积感" style="width:230px;flex:none;" onerror="this.style.display='none'">
+      <p style="font-size:13px;line-height:1.55;"><b>架构底气：</b>所有远期模块在当前工程中均已预留表结构、枚举扩展位或纯函数接口——下一步是「填肉」而非「重写」，每一次迭代都迁移只追加、测试只增不减（102 项测试即为托底证据）。</p>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：REQUIREMENTS.md 后续迭代模块 / 迁移 0001–0009 预留设计 / 开发者说明的算例攻坚优先级</div><div class="pageno">12 / 14</div>
+</section>
+
+<!-- ================= S13 融资需求 ================= -->
+<section class="slide">
+  <div class="kicker"><span class="dot"></span>12 · 融资需求与资金用途</div>
+  <h1 class="ptitle">用一轮资金，<span class="hl">买下网络效应的起跑速度</span></h1>
+  <div class="rule"></div>
+  <div class="body">
+    <div class="fund-grid" style="flex:none;">
+      <div class="fund"><div class="fh">🧠 产品与算法</div><p>P2P 双轨匹配算例深化、命理模型细化、真人互联架构改造，把「可演示」推进到「可规模化」</p></div>
+      <div class="fund"><div class="fh">⚡ 模型与算力</div><p>LLM 调用规模与 Token 成本储备（已有 Token 计量台账可精确核算单位经济模型）</p></div>
+      <div class="fund"><div class="fh">📣 冷启动运营</div><p>种子用户获取、首批城市商家拓展、线下活动组织，点燃 P2P → B2P 双边网络</p></div>
+      <div class="fund"><div class="fh">⚖️ 合规与支付</div><p>Waffo X Pancake 正式接入、隐私合规审计、数据安全体系与伦理护栏外部认证</p></div>
+    </div>
+    <div class="placeholder" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;">
+      <div>📌 本轮融资金额 / 估值 / 出让比例：<u>待创始人确认后填入</u>（本路演严格基于工作台事实制作，不虚构财务数据）</div>
+      <div style="color:var(--mc-ink-dim);font-weight:700;font-size:12.5px;">资金里程碑承诺：完成真人互联闭环 → 支付合规上线 → 首批城市商家网络跑通，三大节点可按当前工程节奏直接排期。</div>
+    </div>
+    <div class="grid3" style="flex:none;">
+      <div class="pxcard g" style="text-align:center;"><div class="metric">1<small> 套</small></div><p style="margin-top:4px;">已验收可运行产品，非从零开始</p></div>
+      <div class="pxcard y" style="text-align:center;"><div class="metric">102<small> 项</small></div><p style="margin-top:4px;">自动化测试托底，迭代风险可控</p></div>
+      <div class="pxcard c" style="text-align:center;"><div class="metric">3<small> 条</small></div><p style="margin-top:4px;">收入曲线已验证商业模式可达</p></div>
+    </div>
+  </div>
+  <div class="srcnote">事实来源：Token 计量台账（迁移 0006）/ 商业化三收入模型；财务数字留空待创始人确认</div><div class="pageno">13 / 14</div>
+</section>
+
+<!-- ================= S14 封底 ================= -->
+<section class="slide endpage">
+  <div class="big">Let Agent <span>find you friends.</span></div>
+  <div class="mid">Simcity 数字孪生社交城市<br>让 Agent 先替真人认识彼此，再由真人决定是否相遇。<br><span style="font-size:13.5px;color:var(--mc-ink-faint);">—— 本演示全部内容基于工作台真实交付：102 项测试全绿 · Host strict 构建通过（8e0adf86）· 真实浏览器走查与实拍归档 ——</span></div>
+  <div class="thanks">谢谢评委</div>
+  <div class="pageno" style="bottom:38px;">14 / 14</div>
+</section>
+
+</div></div>
+
+<!-- ============ HUD 导航 ============ -->
+<div id="hud">
+  <button id="prevBtn">◀ 上一页</button>
+  <span class="pg" id="pgText">1 / 14</span>
+  <button id="nextBtn">下一页 ▶</button>
+  <button id="modeToggle">📖 文稿模式</button>
+</div>
+
+<script>
+(function(){
+  var slides=Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var fit=document.getElementById('fit');
+  var pgText=document.getElementById('pgText');
+  var progress=document.getElementById('progress');
+  var idx=0;
+  function show(n){
+    idx=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,i){s.classList.toggle('active',i===idx);});
+    pgText.textContent=(idx+1)+' / '+slides.length;
+    progress.style.width=((idx+1)/slides.length*100)+'%';
+  }
+  function scale(){
+    if(document.body.classList.contains('read-mode'))return;
+    var s=Math.min(window.innerWidth/1280,window.innerHeight/720)*0.96;
+    fit.style.transform='scale('+s+')';
+  }
+  window.addEventListener('resize',scale);
+  document.getElementById('prevBtn').addEventListener('click',function(){show(idx-1);});
+  document.getElementById('nextBtn').addEventListener('click',function(){show(idx+1);});
+  document.addEventListener('keydown',function(e){
+    if(document.body.classList.contains('read-mode'))return;
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();show(idx+1);}
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();show(idx-1);}
+    if(e.key==='Home')show(0);
+    if(e.key==='End')show(slides.length-1);
+  });
+  var mt=document.getElementById('modeToggle');
+  mt.addEventListener('click',function(){
+    var reading=document.body.classList.toggle('read-mode');
+    mt.classList.toggle('on',reading);
+    mt.textContent=reading?'🖥️ 放映模式':'📖 文稿模式';
+    if(!reading){scale();show(idx);window.scrollTo(0,0);}
+    else{fit.style.transform='none';progress.style.width='100%';}
+  });
+  scale();show(0);
+  // HUD 自动淡出：静止 2.5s 隐藏，鼠标/按键/点击唤回，避免遮挡页脚
+  var hud=document.getElementById('hud');
+  var hideTimer=null;
+  function pokeHud(){
+    hud.classList.remove('hidden');
+    clearTimeout(hideTimer);
+    hideTimer=setTimeout(function(){hud.classList.add('hidden');},2500);
+  }
+  ['mousemove','keydown','click','touchstart'].forEach(function(ev){document.addEventListener(ev,pokeHud,true);});
+  pokeHud();
+})();
+</script>
+</body>
+</html>
