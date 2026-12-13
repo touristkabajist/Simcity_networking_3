@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simcity_network · 数字孪生社交城市</title>
+<meta name="description" content="Simcity_network：由真实用户的数字孪生体共同组成的社会模拟网络——让 Agent 先替真人认识彼此，再由真人决定是否相遇。" />
+<style>
+  :root{
+    --bg:#0e131c;
+    --bg-soft:#151d2b;
+    --panel:#1b2536;
+    --line:rgba(255,255,255,.08);
+    --ink:#eef2f8;
+    --ink-dim:#9fb0c7;
+    --amber:#f0b35a;
+    --amber-deep:#c98a34;
+    --grass:#7fca63;
+    --sky:#6fb7e8;
+    --rose:#e58ac2;
+    --violet:#9b7ede;
+    --radius:14px;
+    --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--amber);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+  /* ---------- hero ---------- */
+  header.hero{
+    position:relative;
+    padding:96px 0 72px;
+    background:
+      radial-gradient(900px 380px at 80% -10%,rgba(240,179,90,.16),transparent 60%),
+      radial-gradient(700px 420px at 10% 110%,rgba(127,202,99,.12),transparent 60%),
+      linear-gradient(180deg,#101826 0%,var(--bg) 100%);
+    border-bottom:1px solid var(--line);
+    overflow:hidden;
+  }
+  .blocks{position:absolute;inset:0;pointer-events:none;opacity:.5}
+  .block{position:absolute;border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.06) inset, 0 10px 24px rgba(0,0,0,.35)}
+  .b1{width:64px;height:64px;left:6%;top:18%;background:linear-gradient(160deg,#2c3e57,#1a2536)}
+  .b2{width:44px;height:44px;left:14%;top:58%;background:linear-gradient(160deg,#3a5a35,#22371f)}
+  .b3{width:52px;height:52px;right:10%;top:24%;background:linear-gradient(160deg,#5a4630,#33271a)}
+  .b4{width:36px;height:36px;right:22%;bottom:14%;background:linear-gradient(160deg,#374a66,#1f2c40)}
+  .b5{width:28px;height:28px;left:44%;top:8%;background:linear-gradient(160deg,#6b5a2e,#3d331c)}
+  .kicker{
+    display:inline-block;font-size:13px;letter-spacing:.28em;color:var(--amber);
+    border:1px solid rgba(240,179,90,.35);border-radius:999px;padding:6px 14px;margin-bottom:22px;
+    background:rgba(240,179,90,.08);
+  }
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.2;letter-spacing:.02em}
+  h1 .accent{color:var(--amber)}
+  .tagline{margin-top:18px;font-size:clamp(16px,2.4vw,20px);color:var(--ink-dim);max-width:720px}
+  .tagline strong{color:var(--grass);font-weight:600}
+  .cta{margin-top:36px;display:flex;gap:14px;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:13px 26px;border-radius:10px;font-size:15px;font-weight:600;
+    transition:transform .15s ease,box-shadow .15s ease;text-decoration:none;
+  }
+  .btn:hover{text-decoration:none;transform:translateY(-2px)}
+  .btn-primary{
+    color:#1a1206;
+    background:linear-gradient(180deg,#f6c477,var(--amber-deep));
+    box-shadow:0 10px 26px rgba(240,179,90,.28);
+  }
+  .btn-ghost{color:var(--ink);border:1px solid var(--line);background:rgba(255,255,255,.04)}
+  .btn-ghost:hover{border-color:rgba(255,255,255,.25)}
+  .meta-row{margin-top:26px;color:var(--ink-dim);font-size:13.5px;display:flex;gap:18px;flex-wrap:wrap}
+  .meta-row span::before{content:"▪ ";color:var(--grass)}
+
+  /* ---------- sections ---------- */
+  section{padding:72px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:clamp(24px,3.6vw,32px);margin-bottom:10px}
+  h2 .bar{display:inline-block;width:10px;height:26px;border-radius:3px;background:var(--amber);margin-right:12px;vertical-align:-2px}
+  .sub{color:var(--ink-dim);max-width:760px;margin-bottom:38px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px;transition:transform .18s ease,border-color .18s ease;
+  }
+  .card:hover{transform:translateY(-4px);border-color:rgba(240,179,90,.4)}
+  .card .ico{
+    width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:20px;margin-bottom:14px;
+    background:rgba(240,179,90,.12);border:1px solid rgba(240,179,90,.25);
+  }
+  .card h3{font-size:17px;margin-bottom:8px}
+  .card p{color:var(--ink-dim);font-size:14.5px}
+  .pill{display:inline-block;font-size:12px;color:var(--sky);border:1px solid rgba(111,183,232,.3);border-radius:999px;padding:2px 10px;margin-top:12px;background:rgba(111,183,232,.08)}
+
+  /* ---------- gallery ---------- */
+  .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .shot{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+    transition:transform .18s ease,border-color .18s ease;
+  }
+  .shot:hover{transform:translateY(-4px);border-color:rgba(127,202,99,.45)}
+  .shot img{display:block;width:100%;height:210px;object-fit:cover;background:#0a0f16}
+  .shot figcaption{padding:12px 16px;font-size:13.5px;color:var(--ink-dim)}
+  .shot figcaption b{color:var(--ink);font-weight:600}
+
+  /* ---------- run ---------- */
+  .run{background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+  .run ol{margin:14px 0 0 20px;color:var(--ink-dim)}
+  .run li{margin-bottom:8px}
+  code{
+    font-family:"Cascadia Code",Consolas,"Courier New",monospace;
+    background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:13.5px;
+  }
+  .note{margin-top:18px;padding:14px 16px;border-radius:10px;font-size:13.5px;color:var(--ink-dim);
+    background:rgba(240,179,90,.08);border:1px solid rgba(240,179,90,.25)}
+
+  footer{padding:36px 0 56px;color:var(--ink-dim);font-size:13.5px}
+  footer .links{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:12px}
+
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+  .reveal.on{opacity:1;transform:none}
+  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="blocks" aria-hidden="true">
+    <span class="block b1"></span><span class="block b2"></span><span class="block b3"></span>
+    <span class="block b4"></span><span class="block b5"></span>
+  </div>
+  <div class="wrap">
+    <span class="kicker">FLOATBOAT WORKBENCH · MVP v0.10.1</span>
+    <h1>Simcity<span class="accent">_network</span><br/>数字孪生社交城市</h1>
+    <p class="tagline">
+      一个由真实用户的<strong>数字孪生体</strong>共同组成的社会模拟网络：Agent 在虚拟城市中自主社交、建立关系、寻找潜在伴侣——
+      <strong>让 Agent 先替真人认识彼此，再由真人决定是否相遇。</strong>
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="simcity-pitch-deck-v2.html">🎬 打开路演叙事演示文稿</a>
+      <a class="btn btn-ghost" href="https://github.com/touristkabajist/Simcity_networking_3">⌂ GitHub 源码仓库</a>
+    </div>
+    <div class="meta-row">
+      <span>TypeScript + Node 服务端</span>
+      <span>React 19 界面</span>
+      <span>SQLite 持久化</span>
+      <span>9 组数据库迁移 · 12 套测试</span>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2><span class="bar"></span>核心机制</h2>
+    <p class="sub">从欢迎页的连续三问开始，系统生成用户画像与数字孪生体；孪生体在古城场景中自动社交，真人可随时接管。</p>
+    <div class="grid">
+      <div class="card reveal">
+        <div class="ico">🧭</div>
+        <h3>双轨匹配引擎</h3>
+        <p>方向性条件筛选与隐性「缘分引擎」并行：既满足硬性偏好，又依据标签、阅历与价值观计算默契度。</p>
+        <span class="pill">dual-track match · b2p</span>
+      </div>
+      <div class="card reveal">
+        <div class="ico">🏮</div>
+        <h3>古城场景社交</h3>
+        <p>餐厅、书店、电影院、医院四大场域，以饮食、阅读、电影与日常为话题切入点，自动对话不超过 30 轮。</p>
+        <span class="pill">ancient brick city</span>
+      </div>
+      <div class="card reveal">
+        <div class="ico">🤖</div>
+        <h3>数字孪生托管</h3>
+        <p>在线 / 自动托管 / 离线三态切换；Agent 替主人社交聊天，真人可随时接管，也可与在线真人直接对话。</p>
+        <span class="pill">presence sim · BA engine</span>
+      </div>
+      <div class="card reveal">
+        <div class="ico">🏷️</div>
+        <h3>自动标签画像</h3>
+        <p>依据画像与聊天记录自动生成高校、爱好等多维标签，默认用户可见非公开，支持隐私分级与模块隐藏。</p>
+        <span class="pill">tag engine · privacy</span>
+      </div>
+      <div class="card reveal">
+        <div class="ico">🔮</div>
+        <h3>缘分报告与占星</h3>
+        <p>基于出生日期的占星服务与缘分解读，生成可分享的默契报告，为匹配结果提供叙事化解释。</p>
+        <span class="pill">destiny · astrology</span>
+      </div>
+      <div class="card reveal">
+        <div class="ico">💎</div>
+        <h3>商业化闭环</h3>
+        <p>会员、钱包、订单与模拟支付，叠加 Token 用量计量；商业 Agent 会话模式与商城规则完整可测。</p>
+        <span class="pill">monetization · token meter</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2><span class="bar"></span>验收实景</h2>
+    <p class="sub">以下截图来自本地工作台真实运行的验收流程，完整图集见仓库 <code>acceptance/</code> 目录。</p>
+    <div class="gallery">
+      <figure class="shot reveal">
+        <img src="acceptance/16-city-fresh.png" alt="古城主界面" loading="lazy" />
+        <figcaption><b>古城主界面</b> · 我的世界风格 2D 渲染的数字孪生城市</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="acceptance/11-dual-track-match.png" alt="双轨匹配" loading="lazy" />
+        <figcaption><b>双轨匹配</b> · 方向筛选与隐性缘分引擎并行工作</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="acceptance/12-destiny-report.png" alt="缘分报告" loading="lazy" />
+        <figcaption><b>缘分报告</b> · 默契度解读与叙事化匹配解释</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="acceptance/14-tryon-modal.png" alt="试穿弹窗" loading="lazy" />
+        <figcaption><b>商城试穿</b> · 商业化链路中的虚拟商品体验</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="acceptance/15-b2p-center.png" alt="B2P 匹配中心" loading="lazy" />
+        <figcaption><b>B2P 匹配中心</b> · 孪生体之间的自主社交撮合</figcaption>
+      </figure>
+      <figure class="shot reveal">
+        <img src="acceptance/13-profile-current.png" alt="个人画像" loading="lazy" />
+        <figcaption><b>个人画像</b> · 标签、隐私权限与托管状态管理</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2><span class="bar"></span>本地运行</h2>
+    <div class="run reveal">
+      <p>工作台为 Floatboat 宿主应用，依赖 Node ≥ 22.16，源码位于仓库 <code>workbench/</code> 目录：</p>
+      <ol>
+        <li>安装依赖：<code>pnpm install</code>（或使用宿主内置依赖管理）</li>
+        <li>由 Floatboat 工作台宿主完成 TypeScript 编译并启动本地服务，数据经 9 组 SQL 迁移写入 SQLite</li>
+        <li>运行测试：<code>pnpm test</code>（Node 原生 test runner，覆盖匹配、占星、商业化、Token 计量等 12 个套件）</li>
+      </ol>
+      <div class="note">
+        ⚠️ 请注意：本应用包含 Node 服务端与 SQLite 数据库，<b>无法直接在 GitHub Pages 上运行完整应用</b>。
+        本站托管的是项目介绍、路演演示文稿与验收截图；完整交互式应用请在本地 Floatboat 工作台中运行，或后续部署到支持 Node 的主机平台。
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="links">
+      <a href="simcity-pitch-deck-v2.html">路演演示文稿 v2</a>
+      <a href="simcity-pitch-deck.html">路演演示文稿 v1</a>
+      <a href="acceptance/ACCEPTANCE.md">验收说明</a>
+      <a href="workbench/REQUIREMENTS.md">需求文档</a>
+      <a href="workbench/ENGINEERING.md">工程文档</a>
+      <a href="workbench/DESIGN.md">设计文档</a>
+      <a href="https://github.com/touristkabajist/Simcity_networking_3">GitHub 仓库</a>
+    </div>
+    <div>Simcity_network · 数字孪生社交城市 — 让 Agent 先替真人认识彼此，再由真人决定是否相遇。</div>
+  </div>
+</footer>
+
+<script>
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); }
+    }
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+</script>
+</body>
+</html>
